@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Convertisseur XML · JSON · YAML</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+    <h1>Convertisseur XML · JSON · YAML</h1>
+    <p>Colle un document, choisis le sens, clique sur Convertir. Le XSD est optionnel : s'il est fourni, le XML est validé.</p>
+</header>
+
+<main>
+    <div class="toolbar">
+    <fieldset class="modes">
+        <legend>Sens de conversion</legend>
+        <label><input type="radio" name="mode" value="xml-to-json" checked> XML → JSON</label>
+        <label><input type="radio" name="mode" value="json-to-xml"> JSON → XML</label>
+        <label><input type="radio" name="mode" value="xml-to-yaml"> XML → YAML</label>
+        <label><input type="radio" name="mode" value="yaml-to-xml"> YAML → XML</label>
+    </fieldset>
+
+    <div class="actions">
+        <button type="button" id="convert" class="primary">Convertir <kbd>Ctrl+Entrée</kbd></button>
+        <button type="button" id="swap">Inverser</button>
+        <button type="button" id="clear">Effacer</button>
+    </div>
+    </div>
+
+    <p id="message" role="status" aria-live="polite" hidden></p>
+
+    <div class="panels">
+        <section class="panel">
+            <div class="panel-head">
+                <label for="input" id="input-label">Entrée (XML)</label>
+                <button type="button" data-import="input">Importer un fichier</button>
+            </div>
+            <textarea id="input" spellcheck="false"></textarea>
+
+            <div class="panel-head">
+                <label for="xsd">Schéma XSD (optionnel)</label>
+                <button type="button" data-import="xsd">Importer un XSD</button>
+            </div>
+            <textarea id="xsd" class="small" spellcheck="false"
+                      placeholder="Colle ici le XSD pour valider le XML (laisser vide pour convertir sans validation)"></textarea>
+        </section>
+
+        <section class="panel">
+            <div class="panel-head">
+                <label for="output" id="output-label">Sortie (JSON)</label>
+                <span>
+                    <button type="button" id="copy">Copier</button>
+                    <button type="button" id="download">Télécharger</button>
+                </span>
+            </div>
+            <textarea id="output" spellcheck="false" readonly></textarea>
+        </section>
+    </div>
+
+    <input type="file" id="file" accept=".xml,.xsd,.json,.yaml,.yml,.txt" hidden>
+</main>
+
+<script src="app.js"></script>
+</body>
+</html>
