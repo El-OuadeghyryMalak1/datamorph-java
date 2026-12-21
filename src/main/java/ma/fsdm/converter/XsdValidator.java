@@ -27,7 +27,7 @@ public final class XsdValidator {
             factory.setProperty(XMLConstants.ACCESS_EXTERNAL_SCHEMA, "");
             schema = factory.newSchema(new StreamSource(new StringReader(xsd)));
         } catch (SAXException e) {
-            throw error("XSD", e);
+            throw readableError("XSD", e);
         }
 
         try {
@@ -36,11 +36,11 @@ public final class XsdValidator {
             validator.setProperty(XMLConstants.ACCESS_EXTERNAL_SCHEMA, "");
             validator.validate(new StreamSource(new StringReader(xml)));
         } catch (SAXException | IOException e) {
-            throw error("XML", e);
+            throw readableError("XML", e);
         }
     }
 
-    private static IllegalArgumentException error(String document, Exception e) {
+    static IllegalArgumentException readableError(String document, Exception e) {
         if (e instanceof SAXParseException p) {
             return new IllegalArgumentException("%s invalide, ligne %d, colonne %d : %s"
                     .formatted(document, p.getLineNumber(), p.getColumnNumber(), p.getMessage()));
