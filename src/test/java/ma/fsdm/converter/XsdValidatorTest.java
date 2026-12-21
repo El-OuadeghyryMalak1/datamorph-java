@@ -8,7 +8,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class XsdValidatorTest {
 
-    private static final String XSD = """
+    // Réutilisé par ConverterServiceTest
+    static final String XSD = """
             <xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
               <xs:element name="livre">
                 <xs:complexType>
