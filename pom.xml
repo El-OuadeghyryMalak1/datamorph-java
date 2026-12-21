@@ -4,13 +4,13 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
 
-    <groupId>ma.fsdm.etml</groupId>
-    <artifactId>etml-converter</artifactId>
+    <groupId>ma.fsdm</groupId>
+    <artifactId>xml-json-yaml-converter</artifactId>
     <version>1.0.0-SNAPSHOT</version>
     <!-- war : l'application sera déployée sur WildFly (phase 6) -->
     <packaging>war</packaging>
 
-    <name>ETML Converter</name>
+    <name>XML JSON YAML Converter</name>
     <description>Convertisseur XML / JSON / YAML piloté par un schéma XSD</description>
 
     <properties>
@@ -20,13 +20,6 @@
     </properties>
 
     <dependencies>
-        <!-- provided : WildFly fournit déjà JAXB à l'exécution, on ne l'embarque pas dans le war -->
-        <dependency>
-            <groupId>jakarta.xml.bind</groupId>
-            <artifactId>jakarta.xml.bind-api</artifactId>
-            <version>4.0.2</version>
-            <scope>provided</scope>
-        </dependency>
         <dependency>
             <groupId>org.junit.jupiter</groupId>
             <artifactId>junit-jupiter</artifactId>
@@ -52,23 +45,6 @@
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-war-plugin</artifactId>
                 <version>3.4.0</version>
-            </plugin>
-            <!-- XJC : génère les classes Java depuis les .xsd vers target/generated-sources/xjc -->
-            <plugin>
-                <groupId>org.jvnet.jaxb</groupId>
-                <artifactId>jaxb-maven-plugin</artifactId>
-                <version>4.0.8</version>
-                <executions>
-                    <execution>
-                        <goals>
-                            <goal>generate</goal>
-                        </goals>
-                    </execution>
-                </executions>
-                <configuration>
-                    <schemaDirectory>src/main/resources/xsd</schemaDirectory>
-                    <generatePackage>ma.fsdm.etml.model</generatePackage>
-                </configuration>
             </plugin>
         </plugins>
     </build>

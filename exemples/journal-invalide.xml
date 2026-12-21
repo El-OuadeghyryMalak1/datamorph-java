@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<!-- Invalide exprès : "natation" n'est pas dans l'énumération TypeSeance (course|nage|velo) -->
-<journalseance>
-    <seance date="2026-12-03T18:00:00" type="natation" rythmeCard="138">
-        <duree>PT1H</duree>
-        <distance unite="km">2.0</distance>
-        <lieu>Piscine municipale, Fès</lieu>
-    </seance>
-</journalseance>
