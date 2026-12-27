@@ -1,71 +1,73 @@
-# XML JSON YAML Converter (Java)
+# DataMorph (Java)
 
-Application web en **Java (Jakarta EE)** pour convertir des données entre **XML, JSON et YAML**,
-**générer un schéma XSD** à partir d'un document, et **valider** un XML avec son XSD.
+A **Java (Jakarta EE)** web app that converts data between **XML, JSON and YAML**,
+**generates an XSD schema** from a document, and **validates** an XML document against an XSD.
 
-TP du module *Échange de données et interopérabilité* (Master WISD, FSDM Fès).
+Lab project for the *Data Exchange and Interoperability* module (Master WISD, FSDM Fez).
 
-## Lancer le projet
+## Run the project
 
-Prérequis : **JDK 21** et un serveur **Jakarta EE 11** (testé avec WildFly 42). Maven n'est pas nécessaire : le projet a son *Maven Wrapper*.
+Requirements: **JDK 21** and a **Jakarta EE 11** server (tested with WildFly 42). Maven is not needed: the project ships the *Maven Wrapper*.
 
 ```bash
-./mvnw clean test      # tests (Windows : mvnw.cmd clean test)
-./mvnw package         # construit target/converter.war
+./mvnw clean test      # tests (Windows: mvnw.cmd clean test)
+./mvnw package         # builds target/converter.war
 ```
 
-Copier `target/converter.war` dans `standalone/deployments/` de WildFly, lancer `bin/standalone.bat` (ou `.sh`),
-puis ouvrir **http://localhost:8080/converter/**.
+Copy `target/converter.war` into WildFly's `standalone/deployments/`, start `bin/standalone.bat` (or `.sh`),
+then open **http://localhost:8080/converter/**.
 
-## Ce que fait l'application
+## What the app does
 
-**Conversion** : on choisit un format **DE** (XML, JSON, YAML) et un format **VERS** (XML, JSON, YAML, XSD).
+**Convert tab**: pick a **source** format (XML, JSON, YAML) and a **target** format (XML, JSON, YAML, XSD).
+Choosing XSD as the target generates a schema from your data.
 
-**Validation XSD** : on colle un document XML et un schéma XSD, puis on clique sur **Valider**.
-Les boutons « Reprendre » récupèrent le XML et le XSD de la partie Conversion.
+**Validate with XSD tab**: paste an XML document and an XSD schema, then click **Check document**.
+Each error shows its line and column; clicking it selects that line in the document.
+After generating an XSD, the **Validate with this XSD** button fills this tab for you.
 
-## Comment ça marche
+## How it works
 
 ```
-texte (XML | JSON | YAML) ──lecture──▶ arbre Jackson ──écriture──▶ texte (XML | JSON | YAML | XSD)
+text (XML | JSON | YAML) ──read──▶ Jackson tree ──write──▶ text (XML | JSON | YAML | XSD)
 ```
 
-JSON et YAML n'ont pas d'attributs. On utilise donc ces règles :
+JSON and YAML have no attributes, so the app uses these rules:
 
-| En XML                                  | En JSON / YAML     |
-|-----------------------------------------|--------------------|
-| attribut `annee="1965"`                 | clé `"@annee"`     |
-| texte d'un élément qui a des attributs  | clé `"#text"`      |
-| élément répété                          | tableau `[ ... ]`  |
+| In XML                                      | In JSON / YAML     |
+|---------------------------------------------|--------------------|
+| attribute `year="1965"`                     | key `"@year"`      |
+| text of an element that also has attributes | key `"#text"`      |
+| repeated element                            | array `[ ... ]`    |
 
-- **Parser XML** : DOM du JDK, avec protection XXE (DOCTYPE refusé, aucun fichier externe lu).
-- **Génération du XSD** : un élément répété devient `maxOccurs="unbounded"`, un élément parfois absent `minOccurs="0"`,
-  un attribut toujours présent `use="required"` ; le type est deviné d'après les valeurs (`xs:integer`, `xs:decimal`, `xs:boolean`, `xs:date`, `xs:dateTime`, sinon `xs:string`).
-- **Validation** : `javax.xml.validation` du JDK ; toutes les erreurs sont listées avec ligne et colonne.
+- **XML parser**: the JDK's DOM parser, with XXE protection (DOCTYPE refused, no external file is read).
+- **XSD generation**: a repeated element gets `maxOccurs="unbounded"`, an element that is sometimes missing gets `minOccurs="0"`,
+  an attribute present every time gets `use="required"`; the type is guessed from the values (`xs:integer`, `xs:decimal`, `xs:boolean`, `xs:date`, `xs:dateTime`, otherwise `xs:string`).
+- **Validation**: the JDK's `javax.xml.validation`; every error is listed with its line and column.
 
 ## API
 
-| Requête                       | Corps (JSON)                   | Réponse                                      |
-|-------------------------------|--------------------------------|----------------------------------------------|
-| `POST /converter/api/convert` | `{ "from", "to", "input" }`    | `{ "result" }` ou `400 { "error" }`          |
-| `POST /converter/api/validate`| `{ "xml", "xsd" }`             | `{ "valid", "errors" }` ou `400 { "error" }` |
+| Request                        | Body (JSON)                    | Response                                     |
+|--------------------------------|--------------------------------|----------------------------------------------|
+| `POST /converter/api/convert`  | `{ "from", "to", "input" }`    | `{ "result" }` or `400 { "error" }`          |
+| `POST /converter/api/validate` | `{ "xml", "xsd" }`             | `{ "valid", "errors" }` or `400 { "error" }` |
 
-## Structure du projet
+## Project structure
 
 ```
 src/main/java/ma/fsdm/converter/
-  XmlTreeConverter.java   lit et écrit XML, JSON, YAML (arbre Jackson, règles @ et #text)
-  XsdGenerator.java       génère un XSD à partir d'un arbre
-  XsdValidator.java       valide un XML avec un XSD
-  ConverterService.java   conversion DE -> VERS
-  rest/                   API REST (RestApplication, ApiResource, BadRequestMapper)
-src/main/webapp/          interface web (index.html, style.css, app.js)
-src/test/java/            tests JUnit 5
+  XmlTreeConverter.java   reads and writes XML, JSON, YAML (Jackson tree, @ and #text rules)
+  XsdGenerator.java       generates an XSD from a tree
+  XsdValidator.java       validates an XML document against an XSD
+  ConverterService.java   source -> target conversion
+  rest/                   REST API (RestApplication, ApiResource, BadRequestMapper)
+src/main/webapp/          web interface (index.html, style.css, app.js)
+src/test/java/            JUnit 5 tests
 ```
 
-## Limites connues
+## Known limitations
 
-- Les valeurs restent du **texte** en JSON/YAML (`"1965"`, pas `1965`).
-- Le XSD généré est **deviné** à partir d'un seul document : il faut parfois l'ajuster à la main.
-- L'ordre des enfants de noms différents mélangés (`a, b, a`) n'est pas conservé, et le contenu mixte
-  (texte + éléments mélangés, comme en XHTML) n'est pas géré.
+- Values stay **strings** in JSON/YAML (`"1965"`, not `1965`).
+- The generated XSD is **guessed** from a single document, so it may need manual tweaks.
+- The order of mixed children with different names (`a, b, a`) is not kept, and mixed content
+  (text and elements interleaved, as in XHTML) is not supported.
