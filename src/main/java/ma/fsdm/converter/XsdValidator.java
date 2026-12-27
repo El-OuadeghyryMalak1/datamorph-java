@@ -14,16 +14,11 @@ import java.io.StringReader;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Vérifie qu'un document XML respecte un schéma XSD, avec le parser XML du JDK. */
 public final class XsdValidator {
 
     private XsdValidator() {
     }
 
-    /**
-     * Renvoie la liste des erreurs (vide = le XML respecte le XSD), chacune avec ligne, colonne et raison.
-     * Lève IllegalArgumentException si un des deux textes est vide ou si le XSD lui-même est invalide.
-     */
     public static List<String> validate(String xml, String xsd) {
         if (xml == null || xml.isBlank()) throw new IllegalArgumentException("The XML document is empty.");
         if (xsd == null || xsd.isBlank()) throw new IllegalArgumentException("The XSD schema is empty.");
@@ -31,7 +26,6 @@ public final class XsdValidator {
         Schema schema;
         try {
             SchemaFactory factory = SchemaFactory.newInstance(XMLConstants.W3C_XML_SCHEMA_NS_URI);
-            // Sécurité (XXE) : le texte vient de l'utilisateur, on interdit la lecture de fichiers ou d'URL qu'il citerait
             factory.setProperty(XMLConstants.ACCESS_EXTERNAL_DTD, "");
             factory.setProperty(XMLConstants.ACCESS_EXTERNAL_SCHEMA, "");
             schema = factory.newSchema(new StreamSource(new StringReader(xsd)));
@@ -44,7 +38,7 @@ public final class XsdValidator {
             Validator validator = schema.newValidator();
             validator.setProperty(XMLConstants.ACCESS_EXTERNAL_DTD, "");
             validator.setProperty(XMLConstants.ACCESS_EXTERNAL_SCHEMA, "");
-            validator.setErrorHandler(new ErrorHandler() { // continue après une erreur pour toutes les lister
+            validator.setErrorHandler(new ErrorHandler() {
                 public void warning(SAXParseException e) {
                 }
 
@@ -53,7 +47,7 @@ public final class XsdValidator {
                 }
 
                 public void fatalError(SAXParseException e) throws SAXParseException {
-                    throw e; // XML mal formé : impossible de continuer
+                    throw e;
                 }
             });
             validator.validate(new StreamSource(new StringReader(xml)));

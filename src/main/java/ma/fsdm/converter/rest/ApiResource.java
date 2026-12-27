@@ -10,11 +10,6 @@ import ma.fsdm.converter.XsdValidator;
 
 import java.util.List;
 
-/**
- * POST /api/convert   { from, to, input }  ->  { result }
- * POST /api/validate  { xml, xsd }         ->  { valid, errors }
- * Une erreur dans les données donne 400 { error } (voir BadRequestMapper).
- */
 @Path("/")
 @Consumes(MediaType.APPLICATION_JSON)
 @Produces(MediaType.APPLICATION_JSON)

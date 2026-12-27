@@ -13,11 +13,6 @@ import java.util.Set;
 import java.util.function.Predicate;
 import java.util.regex.Pattern;
 
-/**
- * Génère un schéma XSD à partir d'un arbre (venu d'un XML, d'un JSON ou d'un YAML).
- * L'XSD est « deviné » : noms des éléments, attributs (@), texte (#text), éléments répétés,
- * et un type simple par valeur (nombre, booléen, date, sinon texte).
- */
 public final class XsdGenerator {
 
     private static final Map<String, Pattern> TYPES = new LinkedHashMap<>();
@@ -33,7 +28,6 @@ public final class XsdGenerator {
     private XsdGenerator() {
     }
 
-    /** L'arbre doit avoir une seule clé racine : { "bibliotheque": { ... } }. */
     public static String generate(JsonNode tree) {
         String root = tree.fieldNames().next();
         List<String> lines = new ArrayList<>();
@@ -44,7 +38,6 @@ public final class XsdGenerator {
         return String.join("\n", lines) + "\n";
     }
 
-    /** Une même balise peut apparaître plusieurs fois : on regarde tous ses exemples (samples). */
     private static void element(List<String> lines, String name, List<JsonNode> samples, String pad,
                                 boolean optional, boolean repeated) {
         String open = pad + "<xs:element name=\"" + name + "\""
@@ -55,7 +48,6 @@ public final class XsdGenerator {
             return;
         }
 
-        // <prix>8</prix> à côté de <prix devise="EUR">8</prix> : le premier devient { "#text": "8" }
         List<JsonNode> objects = samples.stream().map(XsdGenerator::asObject).toList();
         Set<String> keys = new LinkedHashSet<>();
         objects.forEach(o -> o.fieldNames().forEachRemaining(keys::add));
@@ -102,7 +94,6 @@ public final class XsdGenerator {
         lines.add(pad + "</xs:element>");
     }
 
-    /** Le type le plus précis qui convient à TOUTES les valeurs vues (sinon xs:string). */
     private static String simpleType(List<JsonNode> values) {
         return TYPES.entrySet().stream()
                 .filter(type -> values.stream().allMatch(v -> type.getValue().matcher(v.isNull() ? "" : v.asText()).matches()))

@@ -44,7 +44,7 @@ class XmlTreeConverterTest {
     @Test
     void yamlKeepsNumberLikeTextsExact() {
         String yaml = XmlTreeConverter.write("yaml", XmlTreeConverter.read("xml", XML));
-        assertTrue(yaml.contains("\"120.50\""), yaml); // sans guillemets, relu comme 120.5
+        assertTrue(yaml.contains("\"120.50\""), yaml);
         assertEquals(XmlTreeConverter.read("xml", XML), XmlTreeConverter.read("yaml", yaml));
     }
 

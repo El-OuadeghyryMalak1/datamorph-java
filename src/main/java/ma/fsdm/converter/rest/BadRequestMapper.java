@@ -7,7 +7,6 @@ import jakarta.ws.rs.ext.Provider;
 
 import java.util.Map;
 
-/** Une erreur dans les données de l'utilisateur devient une réponse 400 { "error": "..." } (sinon : 500). */
 @Provider
 public class BadRequestMapper implements ExceptionMapper<IllegalArgumentException> {
 

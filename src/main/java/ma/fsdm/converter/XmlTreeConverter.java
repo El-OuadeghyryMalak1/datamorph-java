@@ -35,30 +35,22 @@ import java.io.StringReader;
 import java.io.StringWriter;
 import java.util.Map;
 
-/**
- * Lit et écrit XML, JSON et YAML en passant par un arbre Jackson.
- * Règles : "@nom" = attribut, "#text" = texte d'un élément qui a aussi des attributs ou des enfants,
- * élément répété = liste.
- * shortcut: toutes les valeurs restent des textes et l'ordre entre enfants de noms différents n'est pas gardé ;
- * suffisant pour des données (pas pour du texte mixte type XHTML).
- */
 public final class XmlTreeConverter {
 
     private static final ObjectMapper JSON = JsonMapper.builder()
             .enable(SerializationFeature.INDENT_OUTPUT)
-            .enable(DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS) // garde "8.50" tel quel
+            .enable(DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS)
             .build();
 
     private static final ObjectMapper YAML = YAMLMapper.builder()
             .disable(YAMLGenerator.Feature.WRITE_DOC_START_MARKER)
             .enable(YAMLGenerator.Feature.MINIMIZE_QUOTES)
-            .enable(YAMLGenerator.Feature.ALWAYS_QUOTE_NUMBERS_AS_STRINGS) // "120.50" reste un texte, sinon relu 120.5
+            .enable(YAMLGenerator.Feature.ALWAYS_QUOTE_NUMBERS_AS_STRINGS)
             .build();
 
     private XmlTreeConverter() {
     }
 
-    /** Lit un texte (format : xml, json ou yaml) et renvoie l'arbre. */
     public static JsonNode read(String format, String text) {
         return switch (format) {
             case "xml" -> toTree(text);
@@ -68,7 +60,6 @@ public final class XmlTreeConverter {
         };
     }
 
-    /** Écrit l'arbre dans un format : xml, json ou yaml. L'arbre doit avoir une seule clé racine. */
     public static String write(String format, JsonNode tree) {
         return switch (format) {
             case "xml" -> toXml(tree);
@@ -78,8 +69,6 @@ public final class XmlTreeConverter {
         };
     }
 
-    // ===== XML -> arbre =====
-
     private static JsonNode toTree(String xml) {
         Element root = parse(xml);
         return JSON.createObjectNode().set(root.getTagName(), toNode(root));
@@ -88,10 +77,9 @@ public final class XmlTreeConverter {
     private static Element parse(String xml) {
         try {
             DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
-            // Sécurité (XXE) : on refuse tout DOCTYPE, inutile pour des données
             factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
             DocumentBuilder builder = factory.newDocumentBuilder();
-            builder.setErrorHandler(new DefaultHandler()); // lève l'erreur au lieu de l'afficher dans la console
+            builder.setErrorHandler(new DefaultHandler());
             return builder.parse(new InputSource(new StringReader(xml))).getDocumentElement();
         } catch (SAXException | IOException e) {
             throw XsdValidator.readableError("XML", e);
@@ -122,7 +110,7 @@ public final class XmlTreeConverter {
 
         String value = text.toString().strip();
         if (node.isEmpty()) {
-            return JSON.getNodeFactory().textNode(value); // <titre>Dune</titre> -> "titre": "Dune"
+            return JSON.getNodeFactory().textNode(value);
         }
         if (!value.isEmpty()) {
             node.put("#text", value);
@@ -130,7 +118,6 @@ public final class XmlTreeConverter {
         return node;
     }
 
-    /** Le 2e enfant du même nom transforme la valeur en liste. */
     private static void addChild(ObjectNode parent, String name, JsonNode child) {
         JsonNode existing = parent.get(name);
         if (existing == null) {
@@ -141,8 +128,6 @@ public final class XmlTreeConverter {
             parent.putArray(name).add(existing).add(child);
         }
     }
-
-    // ===== arbre -> XML =====
 
     private static String toXml(JsonNode tree) {
         try {
@@ -161,7 +146,7 @@ public final class XmlTreeConverter {
     private static void append(Document document, Node parent, String name, JsonNode value) {
         if (value.isArray()) {
             for (JsonNode item : value) {
-                append(document, parent, name, item); // une liste = l'élément répété
+                append(document, parent, name, item);
             }
             return;
         }
@@ -188,7 +173,6 @@ public final class XmlTreeConverter {
 
     private static String serialize(Document document) throws TransformerException {
         Transformer transformer = TransformerFactory.newInstance().newTransformer();
-        // Déclaration ajoutée à la main : sinon le JDK la colle à la racine, sans retour à la ligne
         transformer.setOutputProperty(OutputKeys.OMIT_XML_DECLARATION, "yes");
         transformer.setOutputProperty(OutputKeys.INDENT, "yes");
         transformer.setOutputProperty("{http://xml.apache.org/xslt}indent-amount", "2");
@@ -196,8 +180,6 @@ public final class XmlTreeConverter {
         transformer.transform(new DOMSource(document), new StreamResult(out));
         return "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n" + out;
     }
-
-    // ===== Jackson =====
 
     private static JsonNode readWith(ObjectMapper mapper, String text, String format) {
         try {
@@ -213,7 +195,7 @@ public final class XmlTreeConverter {
         try {
             return mapper.writeValueAsString(tree);
         } catch (JsonProcessingException e) {
-            throw new IllegalStateException(e); // impossible : l'arbre vient de nous
+            throw new IllegalStateException(e);
         }
     }
 }
