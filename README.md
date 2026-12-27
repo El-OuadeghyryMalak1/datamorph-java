@@ -15,7 +15,7 @@
 
 ---
 
-## ⚡ Quick start
+## Quick start
 
 ```bash
 ./mvnw package          # Windows: mvnw.cmd package
@@ -29,14 +29,14 @@ Needs JDK 21. Maven is included (wrapper). To run the tests: `./mvnw test`.
 
 > Also available in Node.js: [datamorph-nodejs](https://github.com/El-OuadeghyryMalak1/datamorph-nodejs). Same interface, same API.
 
-## 🖥️ The two tabs
+## The two tabs
 
 | Convert | Validate with XSD |
 |:---:|:---:|
 | <img src="docs/convert.jpg" alt="Convert tab" width="100%"> | <img src="docs/validate.jpg" alt="Validate tab" width="100%"> |
 | Pick a source and a target, press **Convert** (or Ctrl + Enter). | Paste an XML and an XSD, press **Check document**. Click an error to jump to its line. |
 
-## 🧭 Try it in one minute
+## Try it in one minute
 
 1. Click **Example**: a small library of books appears in XML.
 2. Choose **JSON** as target, then **Convert**.
@@ -45,7 +45,7 @@ Needs JDK 21. Maven is included (wrapper). To run the tests: `./mvnw test`.
 5. In `document.xml`, change `year="1965"` to `year="unknown"`, then **Check document**: the error points to line 3 ✗.
 6. Back in Convert, press **⇄ Swap** to convert the result back to XML.
 
-## 🔁 One document, three formats
+## One document, three formats
 
 JSON and YAML have no attributes, so DataMorph uses three small rules: `@` for an attribute, `#text` for the text next to attributes, and an array for a repeated element. Values stay text, so a round trip gives back the same document.
 
@@ -93,7 +93,7 @@ book:
 </tr>
 </table>
 
-## 🧩 How it works
+## How it works
 
 Every format is read into **one Jackson tree** (`JsonNode`), then written in the target format. A new format only needs a reader and a writer.
 
@@ -108,7 +108,7 @@ flowchart LR
     T --> S[XSD schema]
 ```
 
-## 📐 How the XSD is guessed
+## How the XSD is guessed
 
 The generator compares every occurrence of each element in the document:
 
@@ -122,7 +122,7 @@ The generator compares every occurrence of each element in the document:
 | `true` / `false`, `2025-01-31`, `2025-01-31T10:00:00` | `xs:boolean`, `xs:date`, `xs:dateTime` |
 | anything else | `xs:string` |
 
-## 🚨 Errors you may see
+## Errors you may see
 
 | Input | Message |
 |---|---|
@@ -131,7 +131,7 @@ The generator compares every occurrence of each element in the document:
 | empty editor | `The input is empty.` |
 | XML that breaks the schema | `Line 3, column …: … 'unknown' is not a valid value for 'integer'.` |
 
-## 🗂️ Code map
+## Code map
 
 Package `ma.fsdm.converter`:
 
@@ -149,7 +149,7 @@ The page is in `src/main/webapp/` (`index.html`, `style.css`, `app.js`), the 17 
 
 **Libraries:** Jackson (JSON and YAML), the JDK DOM parser (XML, with XXE protection) and `javax.xml.validation` (XSD).
 
-## 🔌 API
+## API
 
 ```bash
 curl -X POST http://localhost:8080/converter/api/convert \
@@ -164,7 +164,7 @@ curl -X POST http://localhost:8080/converter/api/convert \
 
 A wrong input returns `400 { error }`.
 
-## 📝 Good to know
+## Good to know
 
 - DOCTYPE declarations are refused, for security.
 - JSON and YAML need exactly one root key, which becomes the XML root.
