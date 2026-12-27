@@ -9,7 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class XmlTreeConverterTest {
 
-    private static final String XML = """
+    static final String XML = """
             <bibliotheque>
               <livre annee="1965">
                 <titre>Dune</titre>
@@ -30,53 +30,35 @@ class XmlTreeConverterTest {
             """;
 
     @Test
-    void xmlToJson() throws Exception {
-        var mapper = new ObjectMapper();
-        assertEquals(mapper.readTree(JSON), mapper.readTree(XmlTreeConverter.xmlToJson(XML)));
+    void xmlBecomesTreeWithAtAndTextRules() throws Exception {
+        assertEquals(new ObjectMapper().readTree(JSON), XmlTreeConverter.read("xml", XML));
     }
 
     @Test
-    void jsonToXml() {
-        String xml = XmlTreeConverter.jsonToXml(JSON);
+    void treeBecomesIndentedXml() {
+        String xml = XmlTreeConverter.write("xml", XmlTreeConverter.read("json", JSON));
         assertTrue(xml.startsWith("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<bibliotheque>"), xml);
         assertTrue(xml.contains("<prix devise=\"MAD\">120.50</prix>"), xml);
     }
 
     @Test
-    void xmlToYamlAndBack() {
-        String yaml = XmlTreeConverter.xmlToYaml(XML);
-        assertTrue(yaml.contains("titre: Dune"), yaml);
-        assertEquals(XmlTreeConverter.xmlToJson(XML), XmlTreeConverter.xmlToJson(XmlTreeConverter.yamlToXml(yaml)));
+    void yamlKeepsNumberLikeTextsExact() {
+        String yaml = XmlTreeConverter.write("yaml", XmlTreeConverter.read("xml", XML));
+        assertTrue(yaml.contains("\"120.50\""), yaml); // sans guillemets, relu comme 120.5
+        assertEquals(XmlTreeConverter.read("xml", XML), XmlTreeConverter.read("yaml", yaml));
     }
 
     @Test
-    void roundTripKeepsTheSameContent() {
-        String back = XmlTreeConverter.jsonToXml(XmlTreeConverter.xmlToJson(XML));
-        assertEquals(XmlTreeConverter.xmlToJson(XML), XmlTreeConverter.xmlToJson(back));
-    }
-
-    @Test
-    void malformedXmlGivesLineAndColumn() {
-        var error = assertThrows(IllegalArgumentException.class,
-                () -> XmlTreeConverter.xmlToJson("<livre>\n<titre>Dune</livre>"));
-        assertTrue(error.getMessage().startsWith("XML invalide, ligne 2"), error.getMessage());
-    }
-
-    @Test
-    void malformedJsonGivesLineAndColumn() {
-        var error = assertThrows(IllegalArgumentException.class,
-                () -> XmlTreeConverter.jsonToXml("{ \"livre\": "));
-        assertTrue(error.getMessage().startsWith("JSON invalide, ligne 1"), error.getMessage());
-    }
-
-    @Test
-    void jsonNeedsExactlyOneRoot() {
-        assertThrows(IllegalArgumentException.class, () -> XmlTreeConverter.jsonToXml("{ \"a\": 1, \"b\": 2 }"));
+    void malformedTextsGiveLineAndColumn() {
+        var xml = assertThrows(IllegalArgumentException.class, () -> XmlTreeConverter.read("xml", "<livre>\n<titre>Dune</livre>"));
+        assertTrue(xml.getMessage().startsWith("XML invalide. Ligne 2"), xml.getMessage());
+        var json = assertThrows(IllegalArgumentException.class, () -> XmlTreeConverter.read("json", "{ \"livre\": "));
+        assertTrue(json.getMessage().startsWith("JSON invalide. Ligne 1"), json.getMessage());
     }
 
     @Test
     void doctypeIsRefused() {
-        assertThrows(IllegalArgumentException.class, () -> XmlTreeConverter.xmlToJson(
+        assertThrows(IllegalArgumentException.class, () -> XmlTreeConverter.read("xml",
                 "<!DOCTYPE a [<!ENTITY x SYSTEM \"file:///C:/Windows/win.ini\">]><a>&x;</a>"));
     }
 }

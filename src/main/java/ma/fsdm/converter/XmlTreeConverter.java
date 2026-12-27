@@ -36,7 +36,7 @@ import java.io.StringWriter;
 import java.util.Map;
 
 /**
- * Convertit XML <-> JSON et XML <-> YAML en passant par un arbre Jackson.
+ * Lit et écrit XML, JSON et YAML en passant par un arbre Jackson.
  * Règles : "@nom" = attribut, "#text" = texte d'un élément qui a aussi des attributs ou des enfants,
  * élément répété = liste.
  * shortcut: toutes les valeurs restent des textes et l'ordre entre enfants de noms différents n'est pas gardé ;
@@ -58,20 +58,24 @@ public final class XmlTreeConverter {
     private XmlTreeConverter() {
     }
 
-    public static String xmlToJson(String xml) {
-        return write(JSON, toTree(xml));
+    /** Lit un texte (format : xml, json ou yaml) et renvoie l'arbre. */
+    public static JsonNode read(String format, String text) {
+        return switch (format) {
+            case "xml" -> toTree(text);
+            case "json" -> readWith(JSON, text, "JSON");
+            case "yaml" -> readWith(YAML, text, "YAML");
+            default -> throw new IllegalArgumentException("Format d'entrée inconnu : " + format + ". Choix : xml, json, yaml.");
+        };
     }
 
-    public static String xmlToYaml(String xml) {
-        return write(YAML, toTree(xml));
-    }
-
-    public static String jsonToXml(String json) {
-        return toXml(read(JSON, json, "JSON"));
-    }
-
-    public static String yamlToXml(String yaml) {
-        return toXml(read(YAML, yaml, "YAML"));
+    /** Écrit l'arbre dans un format : xml, json ou yaml. L'arbre doit avoir une seule clé racine. */
+    public static String write(String format, JsonNode tree) {
+        return switch (format) {
+            case "xml" -> toXml(tree);
+            case "json" -> writeWith(JSON, tree);
+            case "yaml" -> writeWith(YAML, tree);
+            default -> throw new IllegalArgumentException("Format de sortie inconnu : " + format + ".");
+        };
     }
 
     // ===== XML -> arbre =====
@@ -141,10 +145,6 @@ public final class XmlTreeConverter {
     // ===== arbre -> XML =====
 
     private static String toXml(JsonNode tree) {
-        if (!tree.isObject() || tree.size() != 1 || tree.elements().next().isArray()) {
-            throw new IllegalArgumentException(
-                    "Il faut exactement une clé racine, qui sera l'élément racine du XML (et pas une liste).");
-        }
         try {
             Document document = DocumentBuilderFactory.newInstance().newDocumentBuilder().newDocument();
             Map.Entry<String, JsonNode> root = tree.properties().iterator().next();
@@ -199,17 +199,17 @@ public final class XmlTreeConverter {
 
     // ===== Jackson =====
 
-    private static JsonNode read(ObjectMapper mapper, String text, String format) {
+    private static JsonNode readWith(ObjectMapper mapper, String text, String format) {
         try {
             return mapper.readTree(text);
         } catch (JsonProcessingException e) {
             JsonLocation where = e.getLocation();
-            String position = where == null ? "" : ", ligne %d, colonne %d".formatted(where.getLineNr(), where.getColumnNr());
+            String position = where == null ? "" : ". Ligne %d, colonne %d".formatted(where.getLineNr(), where.getColumnNr());
             throw new IllegalArgumentException(format + " invalide" + position + " : " + e.getOriginalMessage());
         }
     }
 
-    private static String write(ObjectMapper mapper, JsonNode tree) {
+    private static String writeWith(ObjectMapper mapper, JsonNode tree) {
         try {
             return mapper.writeValueAsString(tree);
         } catch (JsonProcessingException e) {

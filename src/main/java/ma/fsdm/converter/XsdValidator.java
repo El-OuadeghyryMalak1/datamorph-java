@@ -1,5 +1,6 @@
 package ma.fsdm.converter;
 
+import org.xml.sax.ErrorHandler;
 import org.xml.sax.SAXException;
 import org.xml.sax.SAXParseException;
 
@@ -10,6 +11,8 @@ import javax.xml.validation.SchemaFactory;
 import javax.xml.validation.Validator;
 import java.io.IOException;
 import java.io.StringReader;
+import java.util.ArrayList;
+import java.util.List;
 
 /** Vérifie qu'un document XML respecte un schéma XSD, avec le parser XML du JDK. */
 public final class XsdValidator {
@@ -17,8 +20,14 @@ public final class XsdValidator {
     private XsdValidator() {
     }
 
-    /** Ne renvoie rien si le XML est valide ; sinon lève IllegalArgumentException avec ligne, colonne et raison. */
-    public static void validate(String xml, String xsd) {
+    /**
+     * Renvoie la liste des erreurs (vide = le XML respecte le XSD), chacune avec ligne, colonne et raison.
+     * Lève IllegalArgumentException si un des deux textes est vide ou si le XSD lui-même est invalide.
+     */
+    public static List<String> validate(String xml, String xsd) {
+        if (xml == null || xml.isBlank()) throw new IllegalArgumentException("Le document XML est vide.");
+        if (xsd == null || xsd.isBlank()) throw new IllegalArgumentException("Le schéma XSD est vide.");
+
         Schema schema;
         try {
             SchemaFactory factory = SchemaFactory.newInstance(XMLConstants.W3C_XML_SCHEMA_NS_URI);
@@ -30,21 +39,36 @@ public final class XsdValidator {
             throw readableError("XSD", e);
         }
 
+        List<String> errors = new ArrayList<>();
         try {
             Validator validator = schema.newValidator();
             validator.setProperty(XMLConstants.ACCESS_EXTERNAL_DTD, "");
             validator.setProperty(XMLConstants.ACCESS_EXTERNAL_SCHEMA, "");
+            validator.setErrorHandler(new ErrorHandler() { // continue après une erreur pour toutes les lister
+                public void warning(SAXParseException e) {
+                }
+
+                public void error(SAXParseException e) {
+                    errors.add(position(e));
+                }
+
+                public void fatalError(SAXParseException e) throws SAXParseException {
+                    throw e; // XML mal formé : impossible de continuer
+                }
+            });
             validator.validate(new StreamSource(new StringReader(xml)));
         } catch (SAXException | IOException e) {
-            throw readableError("XML", e);
+            errors.add(readableError("XML", e).getMessage());
         }
+        return errors;
     }
 
     static IllegalArgumentException readableError(String document, Exception e) {
-        if (e instanceof SAXParseException p) {
-            return new IllegalArgumentException("%s invalide, ligne %d, colonne %d : %s"
-                    .formatted(document, p.getLineNumber(), p.getColumnNumber(), p.getMessage()));
-        }
-        return new IllegalArgumentException(document + " invalide : " + e.getMessage());
+        String detail = e instanceof SAXParseException p ? position(p) : e.getMessage();
+        return new IllegalArgumentException(document + " invalide. " + detail);
+    }
+
+    private static String position(SAXParseException e) {
+        return "Ligne %d, colonne %d : %s".formatted(e.getLineNumber(), e.getColumnNumber(), e.getMessage());
     }
 }

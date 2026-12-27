@@ -1,109 +1,191 @@
-const input = document.getElementById("input");
-const xsd = document.getElementById("xsd");
-const output = document.getElementById("output");
-const message = document.getElementById("message");
-const convertButton = document.getElementById("convert");
-const fileInput = document.getElementById("file");
+const $ = (id) => document.getElementById(id);
 
-const OPPOSITE = {
-    "xml-to-json": "json-to-xml", "json-to-xml": "xml-to-json",
-    "xml-to-yaml": "yaml-to-xml", "yaml-to-xml": "xml-to-yaml",
-};
+const EXAMPLE_XML = `<?xml version="1.0" encoding="UTF-8"?>
+<bibliotheque>
+  <livre annee="1965">
+    <titre>Dune</titre>
+    <auteur>Frank Herbert</auteur>
+    <prix devise="MAD">120.50</prix>
+  </livre>
+  <livre annee="1943">
+    <titre>Le Petit Prince</titre>
+    <auteur>Antoine de Saint-Exupéry</auteur>
+    <prix devise="EUR">8</prix>
+  </livre>
+</bibliotheque>
+`;
 
-const mode = () => document.querySelector("input[name=mode]:checked").value;
-const inputFormat = () => mode().split("-to-")[0];  // "xml-to-json" -> "xml"
-const outputFormat = () => mode().split("-to-")[1]; // "xml-to-json" -> "json"
+const from = () => document.querySelector('input[name=from]:checked').value;
+const to = () => document.querySelector('input[name=to]:checked').value;
+const choose = (name, value) => { document.querySelector(`input[name=${name}][value=${value}]`).checked = true; };
 
-function showMessage(text, isError = false) {
-    message.textContent = text;
-    message.className = isError ? "error" : "";
-    message.hidden = !text;
+function showStatus(id, text, kind) {
+  $(id).textContent = text;
+  $(id).className = `status ${kind}`;
+  $(id).hidden = !text;
 }
 
-function updateLabels() {
-    const from = inputFormat().toUpperCase();
-    document.getElementById("input-label").textContent = `Entrée (${from})`;
-    document.getElementById("output-label").textContent = `Sortie (${outputFormat().toUpperCase()})`;
-    input.placeholder = `Colle ici ton ${from}…`;
+function updateTags() {
+  for (const [tagId, format] of [['from-tag', from()], ['to-tag', to()]]) {
+    $(tagId).textContent = format.toUpperCase();
+    $(tagId).dataset.format = format;
+  }
 }
+
+async function postJson(url, body) {
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error);
+  return data;
+}
+
+/* ---------- conversion ---------- */
 
 async function convert() {
-    showMessage("");
-    output.value = "";
-    convertButton.disabled = true;
-    try {
-        const response = await fetch(`api/convert/${mode()}`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ input: input.value, xsd: xsd.value }),
-        });
-        const text = await response.text();
-        if (response.ok) {
-            output.value = text;
-            showMessage(xsd.value.trim() ? "Converti. Le XML respecte le XSD." : "Converti (sans XSD).");
-        } else {
-            showMessage(text, true);
-        }
-    } catch {
-        showMessage("Serveur injoignable : WildFly est-il démarré ?", true);
-    } finally {
-        convertButton.disabled = false;
-    }
+  $('convert').disabled = true;
+  try {
+    const { result } = await postJson('api/convert', { from: from(), to: to(), input: $('input').value });
+    $('output').value = result;
+    showStatus('convert-status', `${from().toUpperCase()} → ${to().toUpperCase()} : conversion réussie.`, 'ok');
+  } catch (err) {
+    $('output').value = '';
+    showStatus('convert-status', err.message || 'Serveur injoignable.', 'error');
+  } finally {
+    $('convert').disabled = false;
+  }
 }
 
-// Inverser : le résultat devient l'entrée, et le sens est retourné (XML → JSON devient JSON → XML).
+// Inverser : le résultat devient l'entrée, et DE / VERS s'échangent.
 function swap() {
-    document.querySelector(`input[name=mode][value=${OPPOSITE[mode()]}]`).checked = true;
-    if (output.value) {
-        input.value = output.value;
-        output.value = "";
-    }
-    updateLabels();
-    showMessage("");
+  if (to() === 'xsd') {
+    return showStatus('convert-status', "Un XSD ne se convertit pas : utilise-le plutôt dans la Validation, plus bas.", 'error');
+  }
+  const [oldFrom, oldTo] = [from(), to()];
+  choose('from', oldTo);
+  choose('to', oldFrom);
+  if ($('output').value) {
+    $('input').value = $('output').value;
+    $('output').value = '';
+  }
+  updateTags();
+  showStatus('convert-status', '', '');
+}
+
+// L'exemple est écrit en XML ; pour JSON ou YAML, on le fait convertir par le serveur.
+async function loadExample() {
+  try {
+    $('input').value = from() === 'xml'
+      ? EXAMPLE_XML
+      : (await postJson('api/convert', { from: 'xml', to: from(), input: EXAMPLE_XML })).result;
+    convert();
+  } catch (err) {
+    showStatus('convert-status', err.message, 'error');
+  }
 }
 
 function download() {
-    if (!output.value) return showMessage("Rien à télécharger : convertis d'abord.", true);
-    const link = document.createElement("a");
-    link.href = URL.createObjectURL(new Blob([output.value], { type: "text/plain;charset=utf-8" }));
-    link.download = `resultat.${outputFormat()}`;
-    link.click();
-    URL.revokeObjectURL(link.href);
+  if (!$('output').value) return showStatus('convert-status', "Rien à télécharger : convertis d'abord.", 'error');
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(new Blob([$('output').value], { type: 'text/plain;charset=utf-8' }));
+  link.download = `resultat.${to()}`;
+  link.click();
+  URL.revokeObjectURL(link.href);
 }
 
 async function copy() {
-    if (!output.value) return showMessage("Rien à copier : convertis d'abord.", true);
-    await navigator.clipboard.writeText(output.value);
-    showMessage("Copié dans le presse-papiers.");
+  if (!$('output').value) return showStatus('convert-status', "Rien à copier : convertis d'abord.", 'error');
+  await navigator.clipboard.writeText($('output').value);
+  showStatus('convert-status', 'Résultat copié.', 'ok');
 }
 
-function clearAll() {
-    input.value = xsd.value = output.value = "";
-    showMessage("");
-    input.focus();
+/* ---------- validation ---------- */
+
+async function validate() {
+  $('validate').disabled = true;
+  try {
+    const { valid, errors } = await postJson('api/validate', { xml: $('xml').value, xsd: $('xsd').value });
+    showStatus('validate-status', valid
+      ? '✓ Le document respecte le schéma XSD.'
+      : `✗ Le document ne respecte pas le schéma :\n- ${errors.join('\n- ')}`, valid ? 'ok' : 'error');
+  } catch (err) {
+    showStatus('validate-status', err.message || 'Serveur injoignable.', 'error');
+  } finally {
+    $('validate').disabled = false;
+  }
 }
 
-// Un seul <input type=file> pour les deux boutons « Importer » : data-import dit quelle zone remplir.
-let importTarget = input;
-document.querySelectorAll("[data-import]").forEach((button) =>
-    button.addEventListener("click", () => {
-        importTarget = document.getElementById(button.dataset.import);
-        fileInput.click();
-    }));
-fileInput.addEventListener("change", async () => {
-    const file = fileInput.files[0];
-    if (file) importTarget.value = await file.text();
-    fileInput.value = ""; // permet de réimporter le même fichier
+function takeXml() {
+  const xml = from() === 'xml' ? $('input').value : to() === 'xml' ? $('output').value : '';
+  if (!xml.trim()) return showStatus('validate-status', "Il n'y a pas de XML dans la conversion ci-dessus.", 'error');
+  $('xml').value = xml;
+}
+
+function takeXsd() {
+  if (to() !== 'xsd' || !$('output').value) {
+    return showStatus('validate-status', "Génère d'abord un XSD : choisis VERS XSD puis Convertir.", 'error');
+  }
+  $('xsd').value = $('output').value;
+}
+
+/* ---------- fichiers ---------- */
+
+const FORMAT_OF_EXTENSION = { xml: 'xml', json: 'json', yaml: 'yaml', yml: 'yaml' };
+
+async function loadFile(file, target) {
+  if (!file) return;
+  $(target).value = await file.text();
+  const format = FORMAT_OF_EXTENSION[file.name.split('.').pop().toLowerCase()];
+  if (target === 'input' && format) {
+    choose('from', format);
+    updateTags();
+  }
+}
+
+// Un seul <input type=file> pour tous les boutons « Ouvrir » : data-open dit quelle zone remplir.
+let openTarget = 'input';
+document.querySelectorAll('[data-open]').forEach((button) => button.addEventListener('click', () => {
+  openTarget = button.dataset.open;
+  $('file').click();
+}));
+$('file').addEventListener('change', async () => {
+  await loadFile($('file').files[0], openTarget);
+  $('file').value = ''; // permet de rouvrir le même fichier
 });
 
-document.querySelectorAll("input[name=mode]").forEach((radio) => radio.addEventListener("change", updateLabels));
-convertButton.addEventListener("click", convert);
-document.getElementById("swap").addEventListener("click", swap);
-document.getElementById("clear").addEventListener("click", clearAll);
-document.getElementById("copy").addEventListener("click", copy);
-document.getElementById("download").addEventListener("click", download);
-document.addEventListener("keydown", (e) => {
-    if (e.ctrlKey && e.key === "Enter") convert();
+const inputPanel = $('input-panel');
+inputPanel.addEventListener('dragover', (e) => { e.preventDefault(); inputPanel.classList.add('dragover'); });
+inputPanel.addEventListener('dragleave', () => inputPanel.classList.remove('dragover'));
+inputPanel.addEventListener('drop', (e) => {
+  e.preventDefault();
+  inputPanel.classList.remove('dragover');
+  loadFile(e.dataTransfer.files[0], 'input');
 });
 
-updateLabels();
+/* ---------- événements ---------- */
+
+document.querySelectorAll('input[name=from], input[name=to]').forEach((radio) => radio.addEventListener('change', () => {
+  updateTags();
+  if ($('input').value.trim()) convert();
+}));
+$('convert').addEventListener('click', convert);
+$('swap').addEventListener('click', swap);
+$('example').addEventListener('click', loadExample);
+$('clear').addEventListener('click', () => {
+  $('input').value = $('output').value = '';
+  showStatus('convert-status', '', '');
+  $('input').focus();
+});
+$('copy').addEventListener('click', copy);
+$('download').addEventListener('click', download);
+$('validate').addEventListener('click', validate);
+$('take-xml').addEventListener('click', takeXml);
+$('take-xsd').addEventListener('click', takeXsd);
+document.addEventListener('keydown', (e) => {
+  if (e.ctrlKey && e.key === 'Enter') convert();
+});
+
+updateTags();
