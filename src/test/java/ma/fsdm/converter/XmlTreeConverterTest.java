@@ -51,9 +51,9 @@ class XmlTreeConverterTest {
     @Test
     void malformedTextsGiveLineAndColumn() {
         var xml = assertThrows(IllegalArgumentException.class, () -> XmlTreeConverter.read("xml", "<livre>\n<titre>Dune</livre>"));
-        assertTrue(xml.getMessage().startsWith("XML invalide. Ligne 2"), xml.getMessage());
+        assertTrue(xml.getMessage().startsWith("Invalid XML. Line 2"), xml.getMessage());
         var json = assertThrows(IllegalArgumentException.class, () -> XmlTreeConverter.read("json", "{ \"livre\": "));
-        assertTrue(json.getMessage().startsWith("JSON invalide. Ligne 1"), json.getMessage());
+        assertTrue(json.getMessage().startsWith("Invalid JSON. Line 1"), json.getMessage());
     }
 
     @Test

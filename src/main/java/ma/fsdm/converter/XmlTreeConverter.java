@@ -64,7 +64,7 @@ public final class XmlTreeConverter {
             case "xml" -> toTree(text);
             case "json" -> readWith(JSON, text, "JSON");
             case "yaml" -> readWith(YAML, text, "YAML");
-            default -> throw new IllegalArgumentException("Format d'entrée inconnu : " + format + ". Choix : xml, json, yaml.");
+            default -> throw new IllegalArgumentException("Unknown source format: " + format + ". Choose xml, json or yaml.");
         };
     }
 
@@ -74,7 +74,7 @@ public final class XmlTreeConverter {
             case "xml" -> toXml(tree);
             case "json" -> writeWith(JSON, tree);
             case "yaml" -> writeWith(YAML, tree);
-            default -> throw new IllegalArgumentException("Format de sortie inconnu : " + format + ".");
+            default -> throw new IllegalArgumentException("Unknown target format: " + format + ". Choose xml, json, yaml or xsd.");
         };
     }
 
@@ -152,7 +152,7 @@ public final class XmlTreeConverter {
             return serialize(document);
         } catch (DOMException e) {
             throw new IllegalArgumentException(
-                    "Une clé n'est pas un nom XML valide (espace, ou chiffre au début ?) : " + e.getMessage());
+                    "A key is not a valid XML name (space, or digit at the start?): " + e.getMessage());
         } catch (ParserConfigurationException | TransformerException e) {
             throw new IllegalStateException(e);
         }
@@ -204,8 +204,8 @@ public final class XmlTreeConverter {
             return mapper.readTree(text);
         } catch (JsonProcessingException e) {
             JsonLocation where = e.getLocation();
-            String position = where == null ? "" : ". Ligne %d, colonne %d".formatted(where.getLineNr(), where.getColumnNr());
-            throw new IllegalArgumentException(format + " invalide" + position + " : " + e.getOriginalMessage());
+            String position = where == null ? "" : ". Line %d, column %d".formatted(where.getLineNr(), where.getColumnNr());
+            throw new IllegalArgumentException("Invalid " + format + position + ": " + e.getOriginalMessage());
         }
     }
 

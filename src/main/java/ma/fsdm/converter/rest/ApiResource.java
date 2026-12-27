@@ -35,14 +35,14 @@ public class ApiResource {
     @POST
     @Path("convert")
     public ConvertResponse convert(ConvertRequest request) {
-        if (request == null) throw new IllegalArgumentException("Corps manquant : { \"from\", \"to\", \"input\" } attendu.");
+        if (request == null) throw new IllegalArgumentException("Missing body: { \"from\", \"to\", \"input\" } expected.");
         return new ConvertResponse(ConverterService.convert(request.from(), request.to(), request.input()));
     }
 
     @POST
     @Path("validate")
     public ValidateResponse validate(ValidateRequest request) {
-        if (request == null) throw new IllegalArgumentException("Corps manquant : { \"xml\", \"xsd\" } attendu.");
+        if (request == null) throw new IllegalArgumentException("Missing body: { \"xml\", \"xsd\" } expected.");
         List<String> errors = XsdValidator.validate(request.xml(), request.xsd());
         return new ValidateResponse(errors.isEmpty(), errors);
     }

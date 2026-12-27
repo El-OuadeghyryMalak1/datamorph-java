@@ -33,7 +33,7 @@ class XsdValidatorTest {
     void invalidXmlGivesLineAndColumn() {
         List<String> errors = XsdValidator.validate("<livre annee=\"hier\"><titre>Dune</titre></livre>", XSD);
         assertFalse(errors.isEmpty());
-        assertTrue(errors.get(0).startsWith("Ligne 1, colonne"), errors.get(0));
+        assertTrue(errors.get(0).startsWith("Line 1, column"), errors.get(0));
     }
 
     @Test
@@ -45,7 +45,7 @@ class XsdValidatorTest {
     @Test
     void brokenOrEmptyXsdIsRejected() {
         var error = assertThrows(IllegalArgumentException.class, () -> XsdValidator.validate("<livre/>", "<xs:schema>pas fini"));
-        assertTrue(error.getMessage().startsWith("XSD invalide"), error.getMessage());
+        assertTrue(error.getMessage().startsWith("Invalid XSD"), error.getMessage());
         assertThrows(IllegalArgumentException.class, () -> XsdValidator.validate("<livre/>", " "));
     }
 

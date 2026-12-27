@@ -25,8 +25,8 @@ public final class XsdValidator {
      * Lève IllegalArgumentException si un des deux textes est vide ou si le XSD lui-même est invalide.
      */
     public static List<String> validate(String xml, String xsd) {
-        if (xml == null || xml.isBlank()) throw new IllegalArgumentException("Le document XML est vide.");
-        if (xsd == null || xsd.isBlank()) throw new IllegalArgumentException("Le schéma XSD est vide.");
+        if (xml == null || xml.isBlank()) throw new IllegalArgumentException("The XML document is empty.");
+        if (xsd == null || xsd.isBlank()) throw new IllegalArgumentException("The XSD schema is empty.");
 
         Schema schema;
         try {
@@ -65,10 +65,10 @@ public final class XsdValidator {
 
     static IllegalArgumentException readableError(String document, Exception e) {
         String detail = e instanceof SAXParseException p ? position(p) : e.getMessage();
-        return new IllegalArgumentException(document + " invalide. " + detail);
+        return new IllegalArgumentException("Invalid " + document + ". " + detail);
     }
 
     private static String position(SAXParseException e) {
-        return "Ligne %d, colonne %d : %s".formatted(e.getLineNumber(), e.getColumnNumber(), e.getMessage());
+        return "Line %d, column %d: %s".formatted(e.getLineNumber(), e.getColumnNumber(), e.getMessage());
     }
 }
