@@ -5,13 +5,13 @@
     <modelVersion>4.0.0</modelVersion>
 
     <groupId>ma.fsdm</groupId>
-    <artifactId>xml-json-yaml-converter</artifactId>
+    <artifactId>datamorph-java</artifactId>
     <version>1.0.0-SNAPSHOT</version>
     <!-- war : l'application sera déployée sur WildFly (phase 6) -->
     <packaging>war</packaging>
 
-    <name>XML JSON YAML Converter</name>
-    <description>Convertisseur XML / JSON / YAML piloté par un schéma XSD</description>
+    <name>DataMorph (Java)</name>
+    <description>Convert data between XML, JSON and YAML, generate an XSD schema and validate XML against it</description>
 
     <properties>
         <maven.compiler.release>21</maven.compiler.release>
